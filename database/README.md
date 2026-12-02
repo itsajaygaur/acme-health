@@ -10,6 +10,7 @@ instance seeded from the Total Rewards workbook.
 | 1 | `01_tables.sql` | Creates the 14 tables the server queries. Re-runnable. |
 | 2 | `02_procedures.sql` | Creates the 12 stored procedures the server calls with `.execute(...)`. Uses `CREATE OR ALTER`, so re-running is safe. |
 | 3 | `03_seed_data.sql` | Inserts the job data. **Generated** — see below. Refuses to run if `dbo.jobs` already has rows. |
+| — | `04_repair_quoted_defaults.sql` | Repairs known expression defaults stored as quoted strings on an existing database; preserves rows and valid defaults. |
 | — | `99_reviewers.sample.sql` | Optional, and you must edit it first. Bootstraps `job_reviewers` so reviewers can be assigned in the UI. |
 
 ```bash
@@ -152,3 +153,12 @@ VALUES (N'active-directory', N'{"server":"ldap://your-dc","port":389,"baseDN":"d
 ```
 
 Do not commit a row like that with a real bind password.
+
+## Repairing quoted defaults
+
+If existing defaults appear as `('(sysdatetime())')` or `('((0))')` in
+`sys.default_constraints`, run `04_repair_quoted_defaults.sql` against that
+database. These are string literals, not executable defaults, and can cause
+save and notification inserts to fail. The script reports each repaired
+constraint and can be re-run safely; it requires permission to alter the
+affected tables. It does not repair other malformed expressions.

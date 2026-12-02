@@ -394,6 +394,9 @@ export default function Editing() {
         title: "Job description updated successfully",
       });
     },
+    onError: () => {
+      toast({ title: "Failed to save job description", variant: "destructive" });
+    },
   });
 
   const submitHRForReviewMutation = useMutation({
@@ -425,6 +428,9 @@ export default function Editing() {
           title: "Successfully submitted for HR review",
         });
       },
+      onError: () => {
+        toast({ title: "Failed to submit for HR review", variant: "destructive" });
+      },
   });
 
 const updateJobStatusMutation = useMutation({
@@ -451,10 +457,16 @@ const updateJobStatusMutation = useMutation({
     }
   },
   onSuccess: () => {
+    setIsCompleted(true);
+    setStatus("Complete");
+    updateLastModifiedDate();
     queryClient.invalidateQueries({ queryKey: ["job-description", jobCode] });
     toast({
       title: "Marked as completed",
     });
+  },
+  onError: () => {
+    toast({ title: "Failed to complete job description", variant: "destructive" });
   },
 });
 
@@ -487,6 +499,9 @@ const acceptChangesMutation = useMutation({
     toast({
       title: "Accepted changes",
     });
+  },
+  onError: () => {
+    toast({ title: "Failed to accept changes", variant: "destructive" });
   },
 });
 
@@ -890,15 +905,11 @@ const acceptChangesMutation = useMutation({
       );
       
     } catch (error) {
-      toast({title: "Failed to update job description", variant: "destructive"});
+      // The mutation displays the error.
     }
   };
 
   const handleComplete = () => {
-    updateLastModifiedDate();
-    setStatus("Complete");
-    setIsCompleted(true);
-    // console.log("Job description marked as complete");
     updateJobStatusMutation.mutate();
   };
 
