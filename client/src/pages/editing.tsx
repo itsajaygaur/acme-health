@@ -1874,7 +1874,9 @@ const acceptChangesMutation = useMutation({
                   isCompleted
                 }
               >
-                {isCompleted ? "Finished" : "Complete"}
+                {updateJobStatusMutation.isPending
+                  ? "Completing..."
+                  : isCompleted ? "Finished" : "Complete"}
               </Button>
             )}
             <ResetStatusButton
