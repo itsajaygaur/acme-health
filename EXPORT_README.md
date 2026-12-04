@@ -38,6 +38,13 @@ Acme Health is a React-based job management dashboard with Express.js backend an
 - User management with modal operations
 - Microsoft SQL Server integration with fallback
 
+### Job status synchronization
+Successful draft saves, completion, HR review submissions, and acceptance invalidate
+all cached jobs-list queries, including filtered, sorted, and paginated results.
+Returning via the sidebar, browser history, or the review page's Back button
+refetches the latest listing without a manual refresh. Global query caching remains
+unchanged.
+
 ## Setup Instructions
 1. Install Node.js (v18+)
 2. Run `npm install` to install dependencies
