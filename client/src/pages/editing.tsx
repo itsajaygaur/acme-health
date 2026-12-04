@@ -390,6 +390,7 @@ export default function Editing() {
     mutationFn: ({ updateStatus }: { updateStatus: boolean }) => updateJobDescription(updateStatus),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["job-description", jobCode] });
+      queryClient.invalidateQueries({ queryKey: ["jobs"] });
       toast({
         title: "Job description updated successfully",
       });
@@ -424,6 +425,7 @@ export default function Editing() {
       onSuccess: () => {
         setShowSubmitConfirmation(false);
         queryClient.invalidateQueries({ queryKey: ["job-description", jobCode] });
+        queryClient.invalidateQueries({ queryKey: ["jobs"] });
         toast({
           title: "Successfully submitted for HR review",
         });
@@ -461,6 +463,7 @@ const updateJobStatusMutation = useMutation({
     setStatus("Complete");
     updateLastModifiedDate();
     queryClient.invalidateQueries({ queryKey: ["job-description", jobCode] });
+    queryClient.invalidateQueries({ queryKey: ["jobs"] });
     toast({
       title: "Marked as completed",
     });
@@ -496,6 +499,7 @@ const acceptChangesMutation = useMutation({
   onSuccess: () => {
     setShowAcceptConfirmation(false);
     queryClient.invalidateQueries({ queryKey: ["job-description", jobCode] });
+    queryClient.invalidateQueries({ queryKey: ["jobs"] });
     toast({
       title: "Accepted changes",
     });
