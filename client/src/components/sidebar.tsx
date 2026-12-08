@@ -43,6 +43,7 @@ import { fetchWithCredentials, getLoggedInUser, routeAccessRules } from "@/lib/u
 import { json } from "stream/consumers";
 import { queryClient } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
+import { cancelConfirmedLeave, confirmLeave } from "@/hooks/use-unsaved-changes";
 
 
 export function Sidebar() {
@@ -324,6 +325,24 @@ export function Sidebar() {
     setLocation("/access-denied");
   };
 
+  const handleSignOut = async () => {
+    try {
+      await fetchWithCredentials('/api/logout');
+      sessionStorage.removeItem("user");
+      sessionStorage.removeItem("HRLeader");
+      sessionStorage.removeItem("dashboardAuthenticated");
+      setIsAuthenticated(false);
+      window.location.href = "/login";
+    } catch (error) {
+      cancelConfirmedLeave();
+      toast({
+        title: "Error",
+        description: "Failed to sign out",
+        variant: "destructive",
+      });
+    }
+  };
+
   const menuItems = [
     {
       icon: LayoutDashboard,
@@ -360,23 +379,7 @@ export function Sidebar() {
       path: "/logout",
       active: false,
       hidden: !isAuthenticated,
-      onClick: async() => {
-        try {
-          await fetchWithCredentials('/api/logout');
-          sessionStorage.removeItem("user");
-          sessionStorage.removeItem("HRLeader");
-          sessionStorage.removeItem("dashboardAuthenticated");
-          setIsAuthenticated(false);
-          window.location.href = "/login"; // Refresh the page after sign out
-          
-        } catch (error) {
-          toast({
-            title: "Error",
-            description: "Failed to sign out",
-            variant: "destructive",
-          });
-        }
-      },
+      onClick: () => confirmLeave(() => { void handleSignOut(); }),
     },
   ];
 

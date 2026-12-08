@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -57,6 +58,14 @@ export function JdSectionComments({
   onDelete: (id: number) => void;
   disabled?: boolean;
 }) {
+  const editorRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (editingCommentId === null || !editor || editor.disabled) return;
+    editor.focus();
+    editor.setSelectionRange(editor.value.length, editor.value.length);
+  }, [editingCommentId]);
+
   if (!comments.length) return null;
 
   return (
@@ -122,6 +131,7 @@ export function JdSectionComments({
                   Comment
                 </label>
                 <Textarea
+                  ref={editorRef}
                   value={draft.text}
                   disabled={!draft.category}
                   onChange={(e) => onDraftChange({ text: e.target.value })}
@@ -225,7 +235,7 @@ export function JdSectionComments({
               </div>
 
               {/* Comment Text */}
-              <p className="text-gray-800 leading-relaxed">{comment.comment}</p>
+              <p className="text-gray-800 leading-relaxed whitespace-pre-wrap break-words">{comment.comment}</p>
             </div>
           )}
         </div>

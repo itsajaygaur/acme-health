@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 
 export type JdSectionItem = { id: number; text: string };
 
@@ -26,6 +27,8 @@ export function JdEditableSection({
 }) {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
+  const editingItem = items.find((item) => item.id === editingId);
+  useUnsavedChanges(editingId !== null && draft !== (editingItem?.text ?? ""));
 
   const startEdit = (item: JdSectionItem) => {
     setEditingId(item.id);

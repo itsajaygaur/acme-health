@@ -25,6 +25,7 @@ import { Loader2 } from "lucide-react";
 import AdLogin from "./pages/AdLogin";
 import Crypto from "./pages/Crypto";
 import ProtectedRoute from "./components/protected-route";
+import { UnsavedChangesGuard } from "@/hooks/use-unsaved-changes";
 
 const publicRoutes = ["/login", "/", "/admin-login", "/crypto"]
 
@@ -92,6 +93,7 @@ function App() {
       <TooltipProvider>
         <RoleProvider>
           <Toaster />
+          <UnsavedChangesGuard />
           <Router />
         </RoleProvider>
       </TooltipProvider>

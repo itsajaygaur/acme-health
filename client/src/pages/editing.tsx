@@ -64,6 +64,7 @@ import { ResetStatusButton } from "@/components/reset-status-dialog";
 import NotificationBell from "./notification-bell";
 import { fetchWithCredentials, getLoggedInUser } from "@/lib/utils";
 import FullScreenLoader from "@/components/full-screen-loader";
+import { confirmLeave, useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { JdReadOnlySection } from "@/components/jd-read-only-section";
 import {
   JdEditableSection,
@@ -83,6 +84,28 @@ import {
 } from "@shared/job-description-fields";
 
 type User = { id: number; name: string };
+
+function draftSnapshot(
+  summary: string,
+  functions: Array<{ text: string }>,
+  sections: Record<string, JdSectionItem[]>,
+  reviewers: User[],
+  comments: JdComment[],
+) {
+  return JSON.stringify({
+    summary,
+    functions: functions.map((item) => item.text),
+    sections: Object.fromEntries(
+      Object.entries(sections).sort(([a], [b]) => a.localeCompare(b)).map(
+        ([key, items]) => [key, items.map((item) => item.text.trim()).filter(Boolean)],
+      ),
+    ),
+    reviewers: reviewers.map((user) => user.id).sort((a, b) => a - b),
+    comments: comments.filter((comment) => comment.comment?.trim()).map((comment) => [
+      comment.id, comment.sectionKey, comment.comment, comment.category, comment.isCritical,
+    ]).sort((a, b) => Number(a[0]) - Number(b[0])),
+  });
+}
 
 export default function Editing() {
   const queryClient = useQueryClient();
@@ -145,6 +168,8 @@ export default function Editing() {
   const notificationRef = useRef<HTMLDivElement>(null);
   const [commentCategory, setCommentCategory] = useState("");
   const [comments, setComments] = useState<JdComment[]>([]);
+  const [savedSnapshot, setSavedSnapshot] = useState<string | null>(null);
+  const savedSnapshotRef = useRef<string | null>(null);
 
 
   // State for managing multiple last edited by users
@@ -357,7 +382,24 @@ export default function Editing() {
       ])
     );
 
+  const editedComment = comments.find((comment) => comment.id === commentEditable);
+  const hasOpenDraft =
+    (commentEditable !== null && !!editedComment &&
+      (additionalTextComment !== editedComment.comment ||
+        commentCategory !== editedComment.category ||
+        isCritical !== editedComment.isCritical)) ||
+    (editingFunctionId !== null && editingFunctionText !== originalEditingText) ||
+    (showJobSummaryPopup && popupJobSummary !== jobSummary) ||
+    (showAddFunctionModal && !!newFunctionText.trim());
+  const currentSnapshot = draftSnapshot(jobSummary, essentialFunctions, sectionEdits, reviewers, comments);
+  const currentDraftRef = useRef({ snapshot: currentSnapshot, hasOpenDraft });
+  currentDraftRef.current = { snapshot: currentSnapshot, hasOpenDraft };
+  const hasUnsavedChanges = savedSnapshot !== null &&
+    (currentSnapshot !== savedSnapshot || hasOpenDraft);
+  const leaveWithoutPrompt = useUnsavedChanges(hasUnsavedChanges);
+
   async function updateJobDescription(updateStatus: boolean = false){  
+     const snapshot = draftSnapshot(jobSummary, essentialFunctions, sectionEdits, reviewers, comments);
      const res =  await fetchWithCredentials(`/api/job-description`, {
         method: "PUT",
         body: JSON.stringify({
@@ -383,7 +425,8 @@ export default function Editing() {
       if(!res.ok){
         throw new Error('Failed')
       }
-      
+      savedSnapshotRef.current = snapshot;
+      setSavedSnapshot(snapshot);
   }
 
   const updateJobDescriptionMutation = useMutation({
@@ -902,11 +945,12 @@ const acceptChangesMutation = useMutation({
       // setShowCompareModal(true);
       // await updateJobDescription();
       await updateJobDescriptionMutation.mutateAsync({updateStatus: false});
-      setLocation(
-        `/compare-versions?lastUpdated=${encodeURIComponent(
-          lastUpdatedDate
-        )}&jobCode=${encodeURIComponent(jobCode)}`
+      const navigate = () => setLocation(
+        `/compare-versions?lastUpdated=${encodeURIComponent(lastUpdatedDate)}&jobCode=${encodeURIComponent(jobCode)}`
       );
+      if (currentDraftRef.current.hasOpenDraft ||
+          currentDraftRef.current.snapshot !== savedSnapshotRef.current) navigate();
+      else leaveWithoutPrompt(navigate);
       
     } catch (error) {
       // The mutation displays the error.
@@ -1104,9 +1148,14 @@ const acceptChangesMutation = useMutation({
   const loggedInUser = getLoggedInUser()
 
   useEffect(() => {
+    if (!data) return;
+    if (savedSnapshotRef.current !== null &&
+        (currentDraftRef.current.snapshot !== savedSnapshotRef.current ||
+          currentDraftRef.current.hasOpenDraft)) return;
     setResponsibleUsers(data?.responsibles || []);
     setReviewers(data?.reviewers || []);
-    setJobSummary(data?.jobSummaryChanges || baselineJobSummary);
+    const savedSummary = data?.jobSummaryChanges || baselineJobSummary;
+    setJobSummary(savedSummary);
     // Fall back to the original values until this element has been saved: an
     // element present in the changes has been edited, even if it is empty.
     const savedSections = (data?.jobDescriptionSectionChanges ??
@@ -1114,21 +1163,20 @@ const acceptChangesMutation = useMutation({
     const sections = (data?.jobDescriptionSectionsAi ??
       data?.jobDescriptionSections ??
       {}) as Partial<JobDescriptionSections>;
-    setSectionEdits(
-      Object.fromEntries(
-        JD_SECTIONS.filter((section) => section.editability === "editable").map(
-          (section) => [
-            section.key,
-            toSectionItems(savedSections[section.key] ?? sections[section.key]),
-          ]
-        )
+    const hydratedSections = Object.fromEntries(
+      JD_SECTIONS.filter((section) => section.editability === "editable").map(
+        (section) => [
+          section.key,
+          toSectionItems(savedSections[section.key] ?? sections[section.key]),
+        ]
       )
     );
+    setSectionEdits(hydratedSections);
     // setIsCritical(data?.isCritical || false);
     // setAdditionalText(data?.otherJobDescription || "");
     setComments(data?.comments || [])
     setIsCompleted(data?.status === "Completed" || data?.status === "Accepted As Is" || ((data?.status === "Submitted to HR" && !loggedInUser.group?.split(':')?.includes('hrleader')) ? true : false) );
-    setEssentialFunctions(
+    const savedFunctions =
       data?.essentialFunctionsChanges?.length
         ? data.essentialFunctionsChanges.map(
             (ef: {
@@ -1143,8 +1191,11 @@ const acceptChangesMutation = useMutation({
               hasEdit: ef.hasEdit,
             })
           )
-        : baselineEssentialFunctions
-    );
+        : baselineEssentialFunctions;
+    setEssentialFunctions(savedFunctions);
+    const snapshot = draftSnapshot(savedSummary, savedFunctions, hydratedSections, data?.reviewers || [], data?.comments || []);
+    savedSnapshotRef.current = snapshot;
+    setSavedSnapshot(snapshot);
   }, [data, baselineJobSummary, baselineEssentialFunctions]);
 
     // Function to check for changes
@@ -1227,9 +1278,10 @@ const acceptChangesMutation = useMutation({
                 size="sm" 
                 className="text-gray-600 hover:text-gray-900"
                 onClick={() => {
-                  // Clear all cached data and force refresh
-                  queryClient.invalidateQueries();
-                  setLocation("/jobs");
+                  confirmLeave(() => {
+                    queryClient.invalidateQueries();
+                    setLocation("/jobs");
+                  });
                 }}
               >
                 <ArrowLeft className="w-4 h-4 mr-2" />
