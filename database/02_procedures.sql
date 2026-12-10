@@ -599,7 +599,8 @@ GO
 
 /* -------------------------------------------------------------------------
    sp_GetCompletedJobs  ->  GET /api/export-jobs-completed
-   One flat row per finished job for the Excel export. PascalCase column names
+   One flat row per active job, in any status, for the "Export All JD Content"
+   Excel export. PascalCase column names
    and the capitalised keys inside the Comments JSON are what server/routes.ts
    reads — see the formattedJobs mapping there.
 
@@ -661,7 +662,6 @@ BEGIN
     LEFT JOIN dbo.job_descriptions jd WITH (NOLOCK) ON jd.job_id = j.id
     LEFT JOIN dbo.job_families jf WITH (NOLOCK) ON jf.id = j.job_family_id
     WHERE j.is_active = 1
-      AND j.status IN ('Completed', 'Accepted As Is')
     ORDER BY j.job_code;
 END
 GO
