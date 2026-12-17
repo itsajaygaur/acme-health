@@ -329,21 +329,20 @@ export default function Dashboard() {
           />
 
           {/* Second Row of Summary Cards with Mini Chart */}
-          <div className="mt-6 grid grid-cols-4 gap-6">
-            <div className="col-span-2">
+          <div className="mt-6 grid grid-cols-1 lg:grid-cols-4 gap-6 items-center">
+            <div className="lg:col-span-2">
               <SummaryCards
                 data={getFilteredSummary()}
                 isLoading={summaryLoading}
                 variant="second"
               />
             </div>
-            <div className="col-span-1">
+            <div className="lg:col-span-2">
               <MiniBarChart
                 data={getFilteredSummary()}
                 isLoading={summaryLoading}
               />
             </div>
-            <div className="col-span-1">{/* Empty space for alignment */}</div>
           </div>
 
           {/* Data Grids Section */}

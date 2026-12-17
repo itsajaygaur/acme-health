@@ -1,4 +1,4 @@
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { DashboardSummary } from "@shared/dashboard.schema";
@@ -55,45 +55,47 @@ export function MiniBarChart({ data, isLoading }: MiniBarChartProps) {
   const COLORS = ["#f97316", "#a855f7", "#22c55e", "#3b82f6", "#10b981"];
 
   return (
-    <div className="p-4 -mt-8">
-      <ResponsiveContainer width="100%" height={200}>
-        <PieChart>
-          <Pie
-            data={chartData}
-            cx="35%"
-            cy="50%"
-            innerRadius={25}
-            outerRadius={75}
-            paddingAngle={5}
-            dataKey="value"
-          >
-            {chartData.map((entry, index) => (
-              <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-            ))}
-          </Pie>
-          <Tooltip 
-            formatter={(value, name) => [value, name]}
-            contentStyle={{ 
-              backgroundColor: "white", 
-              border: "1px solid #e5e7eb",
-              borderRadius: "6px"
-            }}
-          />
-          <Legend 
-            verticalAlign="middle" 
-            align="right"
-            layout="vertical"
-            iconSize={8}
-            fontSize={12}
-            wrapperStyle={{ 
-              paddingLeft: "10px", 
-              fontSize: "12px",
-              lineHeight: "1.8",
-              maxWidth: "120px"
-            }}
-          />
-        </PieChart>
-      </ResponsiveContainer>
+    <div className="flex flex-wrap items-center justify-start gap-4 py-2 mb-8">
+      <div className="w-[170px] h-[170px] shrink-0">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={chartData}
+              cx="50%"
+              cy="50%"
+              innerRadius="32%"
+              outerRadius="85%"
+              paddingAngle={5}
+              dataKey="value"
+            >
+              {chartData.map((entry, index) => (
+                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+              ))}
+            </Pie>
+            <Tooltip
+              formatter={(value, name) => [value, name]}
+              contentStyle={{
+                backgroundColor: "white",
+                border: "1px solid #e5e7eb",
+                borderRadius: "6px"
+              }}
+            />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+      <ul className="flex flex-col gap-1.5 text-xs">
+        {chartData.map((entry, index) => (
+          <li key={entry.name} className="flex items-center gap-2 whitespace-nowrap">
+            <span
+              className="inline-block w-2.5 h-2.5 shrink-0 rounded-[2px]"
+              style={{ backgroundColor: COLORS[index % COLORS.length] }}
+            />
+            <span style={{ color: COLORS[index % COLORS.length] }}>
+              {entry.name}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
